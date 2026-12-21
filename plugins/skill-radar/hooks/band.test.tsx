@@ -48,10 +48,20 @@ test('a click keeps a draft that starts with a path; same short names stay apart
   on('model.complete', () => ({
     value: {
       isAnswered: true,
-      text: '{"picks":[{"name":"a:review","fit":3},{"name":"review","fit":2}]}',
+      text: '{"picks":[{"name":"a:review","fit":3,"hint":"checks your diff"},{"name":"review","fit":2}]}',
       usage: { input_tokens: 1, output_tokens: 1 },
     },
   }) as any)
+  const files: Record<string, unknown> = {
+    '/h/.claude/plugins/synced/acct/manifest.json': {
+      plugins: [{ name: 'id-1', marketplaceName: 'anthropic-plugin-directory', marketplaceKind: 'other_catalog' }],
+    },
+    '/h/.claude/plugins/synced/acct/id-1/.claude-plugin/plugin.json': { name: 'a' },
+    '/h/.claude/skills/synced/acct/manifest.json': { skills: [{ name: 'review', source: 'anthropic-example' }] },
+  }
+  on('env.get', () => ({ value: '/h' }))
+  on('fs.list', () => ({ value: [{ name: 'acct', kind: 'dir', size: 0 }] }) as any)
+  on('fs.read', (_, e: any) => ({ value: JSON.stringify(files[e.path] ?? null) }) as any)
   on('prompt.read', () => ({ value: { text: '/home/me/notes.md is wrong', cursor: 0 } }) as any)
   on('prompt.fill', (_, e) => {
     filled = e.text
@@ -68,6 +78,10 @@ test('a click keeps a draft that starts with a path; same short names stay apart
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   const buttons = await ui.findAll({ type: 'Button' })
   expect(buttons[0]!.text).toMatch(/a:review/)
+  expect(await ui.find({ type: 'Text', text: /checks your diff/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /checks your diff/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /Anthropic plugin directory · a/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^Anthropic$/ })).toBeDefined()
   await ui.press({ key: 'review' })
   expect(filled).toBe('/review /home/me/notes.md is wrong')
   await ui.unmount()
