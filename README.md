@@ -2,6 +2,7 @@
 
 A personal [Claude Code](https://code.claude.com) setup, shared as a plugin marketplace.
 `core` is a short instruction file plus `/core:promote` and `/core:retro`. `recommended` installs official [Anthropic plugins](https://github.com/anthropics/claude-plugins-official).
+`skill-radar` is an optional mod that suggests skills above the input bar: `claude plugin install skill-radar@claude-setup`.
 
 ## Install (local)
 

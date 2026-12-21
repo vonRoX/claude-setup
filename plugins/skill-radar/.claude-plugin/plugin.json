@@ -1,0 +1,10 @@
+{
+  "name": "skill-radar",
+  "description": "Suggests skills above the input bar, with dots for fit",
+  "author": {
+    "name": "vonRoX"
+  },
+  "repository": "https://github.com/vonRoX/claude-setup",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

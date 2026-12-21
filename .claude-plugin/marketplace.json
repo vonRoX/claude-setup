@@ -15,6 +15,11 @@
       "name": "recommended",
       "source": "./plugins/recommended",
       "description": "Dependency-only bundle that installs a small set of official plugins"
+    },
+    {
+      "name": "skill-radar",
+      "source": "./plugins/skill-radar",
+      "description": "Suggests skills above the input bar, with dots for fit"
     }
   ]
 }
