@@ -1,9 +1,10 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Pick } from '../types'
+import type { Pick, Status } from '../types'
 
 const picks = atom({ plugin: 'skill-radar', key: 'picks' } as const, [])
+const status = atom({ plugin: 'skill-radar', key: 'status' } as const, 'waiting' as Status)
 
 const RULES = `You suggest skills to a person working with a coding assistant.
 From the list, pick the 3 to 5 skills that fit what they are doing now, best first.
@@ -67,10 +68,12 @@ async function rank($: EngineInterface, extra: string) {
     maxTokens: 400,
     timeoutMs: 20000,
   })
-  if (!answer.isAnswered || mine !== latest) return
+  if (mine !== latest) return
 
-  const next = parse(answer.text, new Set(skills.map(s => s.name)))
+  // A failed ranking keeps the chips already shown.
+  const next = answer.isAnswered ? parse(answer.text, new Set(skills.map(s => s.name))) : null
   if (next) await update($, picks, () => next)
+  await update($, status, () => (next ? 'ranked' : 'failed'))
 }
 
 export const register: Register = on => {
@@ -107,11 +110,23 @@ export const register: Register = on => {
     if (e.props.hasSurvey) return next(e)
 
     const list = await read($, picks)
+    const state = await read($, status)
     const below = await next(e)
     const { Box, Button, Text } = $.ui.resolve(e)
 
+    const note =
+      state === 'ranked'
+        ? 'Skills: nothing fits right now'
+        : state === 'failed'
+          ? 'Skills: ranking failed, retrying after your next message'
+          : 'Skills: suggestions appear as you work'
+    // Two plugins can share a short name; those keep the full one.
+    const short = (name: string) => name.split(':').pop()!
+    const shown = (name: string) =>
+      list.filter(p => short(p.name) === short(name)).length > 1 ? name : short(name)
+
     const use = (name: string) => async () => {
-      const draft = (await $.prompt.read()).text.replace(/^\/\S+\s*/, '')
+      const draft = (await $.prompt.read()).text.replace(/^\/[\w:.-]+(\s+|$)/, '')
       const filled = await $.prompt.fill({ text: `/${name} ${draft}` })
       if (!filled.isFilled) $.ui.toast(`Type /${name} to use it`)
     }
@@ -119,16 +134,18 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         {below}
-        <Box flexDirection="row" flexWrap="wrap" gap={1}>
-          {list.length === 0 && <Text dimColor>Skills: suggestions appear as you work</Text>}
+        <Box flexDirection="row" flexWrap="nowrap" overflowX="scroll" gap={1}>
+          {list.length === 0 && <Text dimColor>{note}</Text>}
           {list.map(p => (
-            <Button key={p.name} label={`${p.name}, fit ${p.fit} of 3`} onPress={use(p.name)}>
-              <Text color={p.fit === 3 ? 'success' : p.fit === 2 ? 'warning' : 'text'}>
-                {'●'.repeat(p.fit)}
-              </Text>
-              <Text color="inactive" dimColor>{'●'.repeat(3 - p.fit)} </Text>
-              <Text>{p.name.split(':').pop()}</Text>
-            </Button>
+            <Box key={p.name} flexShrink={0}>
+              <Button key={p.name} label={`${p.name}, fit ${p.fit} of 3`} onPress={use(p.name)}>
+                <Text color={p.fit === 3 ? 'success' : p.fit === 2 ? 'warning' : 'text'}>
+                  {'●'.repeat(p.fit)}
+                </Text>
+                <Text color="inactive" dimColor>{'●'.repeat(3 - p.fit)} </Text>
+                <Text>{shown(p.name)}</Text>
+              </Button>
+            </Box>
           ))}
         </Box>
       </Box>
