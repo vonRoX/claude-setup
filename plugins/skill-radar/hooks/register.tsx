@@ -117,7 +117,7 @@ function parse(text: string, known: Set<string>): Pick[] | null {
       const hint = String(p.hint ?? '').replace(/\s+/g, ' ').trim().slice(0, 160)
       out.push({ name, fit: Math.min(3, Math.max(1, Math.round(Number(p.fit)) || 1)), hint })
     }
-    return out.sort((a, b) => a.fit - b.fit).slice(0, 8)
+    return out.sort((a, b) => b.fit - a.fit).slice(0, 8)
   } catch {
     return null
   }
