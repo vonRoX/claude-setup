@@ -10,6 +10,7 @@ Shipped files never name a project, path, person, account or version (the
 `vonRoX` owner fields are the only exception).
 
 Checks: `claude plugin validate .`, `node --test "scripts/*.test.mjs"`,
-`node scripts/check-principles.mjs plugins/core/principles.md`.
+`node scripts/check-principles.mjs plugins/core/principles.md`,
+`claude plugin test plugins/skill-radar`.
 
 Claude may commit, push, open and merge PRs here without asking. PRs labelled `promotion` wait for the owner.
