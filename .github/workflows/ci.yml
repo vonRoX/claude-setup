@@ -14,3 +14,4 @@ jobs:
       - run: claude plugin validate .
       - run: node --test "scripts/*.test.mjs"
       - run: node scripts/check-principles.mjs plugins/core/principles.md
+      - run: claude plugin test plugins/skill-radar
